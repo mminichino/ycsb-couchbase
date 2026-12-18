@@ -37,6 +37,8 @@ public class CouchbaseClientBinding extends DB {
   public static final String COUCHBASE_RECORDSTORE = "couchbase.recordstore";
   public static final String COUCHBASE_PREFERRED_SERVER_GROUP = "couchbase.preferredServerGroup";
   public static final String BATCH_SIZE = "batchsize";
+  public static final String FIELD_COUNT = "fieldcount";
+  public static final String FIELD_NAME_PREFIX = "fieldnameprefix";
   private static final AtomicInteger OPEN_CLIENTS = new AtomicInteger(0);
   private static final Object INIT_COORDINATOR = new Object();
   private static volatile Duration TTL = Duration.ofSeconds(0);
@@ -111,9 +113,24 @@ public class CouchbaseClientBinding extends DB {
           options);
       case "sql" -> new SQLRecordStore(cluster, collection, keySpace, TTL, durability, batchSize,
           loadMode);
+      case "covered" -> new CoveredRecordStore(cluster, collection, keySpace, query,
+          parseFieldCount(), getProperties().getProperty(FIELD_NAME_PREFIX, "field"), TTL, durability);
       default -> throw new DBException("Unknown couchbase.recordstore value: " + recordStoreType
-          + " (expected json, protobuf, replicaread, or sql)");
+          + " (expected json, protobuf, replicaread, sql, or covered)");
     };
+  }
+
+  private int parseFieldCount() throws DBException {
+    String value = getProperties().getProperty(FIELD_COUNT, "10");
+    try {
+      int count = Integer.parseInt(value.trim());
+      if (count < 1) {
+        throw new DBException(FIELD_COUNT + " must be >= 1 for couchbase.recordstore=covered: " + value);
+      }
+      return count;
+    } catch (NumberFormatException e) {
+      throw new DBException("Invalid " + FIELD_COUNT + ": " + value, e);
+    }
   }
 
   private void logError(Exception error) {

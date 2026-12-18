@@ -27,28 +27,44 @@ final class SqlClusterWorkloadSupport {
   }
 
   static void runWorkload(String workload) {
+    runWorkload(workload, "sql");
+  }
+
+  static void runWorkload(String workload, String recordStore) {
     Benchmark benchmark = new Benchmark();
-    benchmark.run(loadPhaseProperties(workload));
-    benchmark.run(runPhaseProperties(workload));
+    benchmark.run(loadPhaseProperties(workload, recordStore));
+    benchmark.run(runPhaseProperties(workload, recordStore));
     assertNoFailedOperations(workload);
   }
 
   static Properties loadPhaseProperties(String workload) {
-    Properties props = baseProperties(workload);
+    return loadPhaseProperties(workload, "sql");
+  }
+
+  static Properties loadPhaseProperties(String workload, String recordStore) {
+    Properties props = baseProperties(workload, recordStore);
     props.setProperty(DO_TRANSACTIONS_PROPERTY, "false");
     props.setProperty("maxexecutiontime", "0");
     return props;
   }
 
   static Properties runPhaseProperties(String workload) {
-    Properties props = baseProperties(workload);
+    return runPhaseProperties(workload, "sql");
+  }
+
+  static Properties runPhaseProperties(String workload, String recordStore) {
+    Properties props = baseProperties(workload, recordStore);
     props.setProperty(DO_TRANSACTIONS_PROPERTY, "true");
     return props;
   }
 
   static Properties baseProperties(String workload) {
+    return baseProperties(workload, "sql");
+  }
+
+  static Properties baseProperties(String workload, String recordStore) {
     Properties props = ClusterPropertiesLoader.load(workload);
-    props.setProperty("couchbase.recordstore", "sql");
+    props.setProperty("couchbase.recordstore", recordStore);
     props.setProperty("batchsize", Integer.toString(SQLRecordStore.DEFAULT_BATCH_SIZE));
     props.setProperty("recordcount", "200");
     props.setProperty("operationcount", "200");
