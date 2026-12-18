@@ -39,6 +39,8 @@ public class CouchbaseClientBinding extends DB {
   public static final String BATCH_SIZE = "batchsize";
   public static final String FIELD_COUNT = "fieldcount";
   public static final String FIELD_NAME_PREFIX = "fieldnameprefix";
+  public static final String COUCHBASE_WARMUP_TIMEOUT = "couchbase.warmupTimeout";
+  public static final Duration DEFAULT_WARMUP_TIMEOUT = Duration.ofSeconds(600);
   private static final AtomicInteger OPEN_CLIENTS = new AtomicInteger(0);
   private static final Object INIT_COORDINATOR = new Object();
   private static volatile Duration TTL = Duration.ofSeconds(0);
@@ -107,17 +109,34 @@ public class CouchbaseClientBinding extends DB {
   private RecordStore createRecordStore(String recordStoreType, String keySpace, int batchSize,
                                         boolean loadMode) throws DBException {
     return switch (recordStoreType) {
-      case "json" -> new JsonRecordStore(cluster, collection, query, TTL, durability);
+      case "json" -> new JsonRecordStore(cluster, collection, query, TTL, durability, parseWarmupTimeout());
       case "protobuf" -> new ProtobufRecordStore(cluster, collection, query, TTL, durability);
       case "replicaread" -> new ReplicaReadRecordStore(cluster, collection, query, TTL, durability,
           options);
       case "sql" -> new SQLRecordStore(cluster, collection, keySpace, TTL, durability, batchSize,
           loadMode);
       case "covered" -> new CoveredRecordStore(cluster, collection, keySpace, query,
-          parseFieldCount(), getProperties().getProperty(FIELD_NAME_PREFIX, "field"), TTL, durability);
+          parseFieldCount(), getProperties().getProperty(FIELD_NAME_PREFIX, "field"), TTL, durability,
+          parseWarmupTimeout());
       default -> throw new DBException("Unknown couchbase.recordstore value: " + recordStoreType
           + " (expected json, protobuf, replicaread, sql, or covered)");
     };
+  }
+
+  private Duration parseWarmupTimeout() throws DBException {
+    String value = getProperties().getProperty(COUCHBASE_WARMUP_TIMEOUT);
+    if (value == null || value.isBlank()) {
+      return DEFAULT_WARMUP_TIMEOUT;
+    }
+    try {
+      long seconds = Long.parseLong(value.trim());
+      if (seconds < 1) {
+        throw new DBException(COUCHBASE_WARMUP_TIMEOUT + " must be >= 1 second: " + value);
+      }
+      return Duration.ofSeconds(seconds);
+    } catch (NumberFormatException e) {
+      throw new DBException("Invalid " + COUCHBASE_WARMUP_TIMEOUT + ": " + value, e);
+    }
   }
 
   private int parseFieldCount() throws DBException {
@@ -144,6 +163,11 @@ public class CouchbaseClientBinding extends DB {
       case 3 -> DurabilityLevel.PERSIST_TO_MAJORITY;
       default -> DurabilityLevel.NONE;
     };
+  }
+
+  @Override
+  public void warmup() throws DBException {
+    recordStore.warmup();
   }
 
   @Override

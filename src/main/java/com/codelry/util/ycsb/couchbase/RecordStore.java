@@ -11,6 +11,13 @@ import java.util.Vector;
 public interface RecordStore {
   void disconnect();
 
+  /**
+   * Optional pre-run warmup, called once before the timed run phase (not during load).
+   * Default is a no-op.
+   */
+  default void warmup() {
+  }
+
   Status read(String table, String key, Set<String> fields, Map<String, ByteIterator> result);
 
   Status insert(String table, String key, Map<String, ByteIterator> values);

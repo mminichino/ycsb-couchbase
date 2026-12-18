@@ -38,12 +38,19 @@ public class JsonRecordStore implements RecordStore {
   private final String query;
   private final UpsertOptions upsertOptions;
   private final MutateInOptions mutateInOptions;
+  private final Duration warmupTimeout;
 
   public JsonRecordStore(Cluster cluster, Collection collection, String query,
                          Duration ttl, DurabilityLevel durability) {
+    this(cluster, collection, query, ttl, durability, CouchbaseClientBinding.DEFAULT_WARMUP_TIMEOUT);
+  }
+
+  public JsonRecordStore(Cluster cluster, Collection collection, String query,
+                         Duration ttl, DurabilityLevel durability, Duration warmupTimeout) {
     this.cluster = cluster;
     this.collection = collection;
     this.query = query;
+    this.warmupTimeout = warmupTimeout;
     this.upsertOptions = UpsertOptions.upsertOptions()
         .transcoder(RawJsonTranscoder.INSTANCE)
         .expiry(ttl)
@@ -55,6 +62,11 @@ public class JsonRecordStore implements RecordStore {
 
   @Override
   public void disconnect() {
+  }
+
+  @Override
+  public void warmup() {
+    ScanWarmup.catchUpAndPrepare(cluster, query, warmupTimeout);
   }
 
   @Override

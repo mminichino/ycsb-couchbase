@@ -43,11 +43,20 @@ public class CoveredRecordStore implements RecordStore {
   private final String allFieldsQuery;
   private final Map<Set<String>, String> projectedQueries = new ConcurrentHashMap<>();
   private final JsonRecordStore kvStore;
+  private final Duration warmupTimeout;
 
   public CoveredRecordStore(Cluster cluster, Collection collection, String keySpace, String kvScanQuery,
                             int fieldCount, String fieldPrefix, Duration ttl, DurabilityLevel durability) {
+    this(cluster, collection, keySpace, kvScanQuery, fieldCount, fieldPrefix, ttl, durability,
+        CouchbaseClientBinding.DEFAULT_WARMUP_TIMEOUT);
+  }
+
+  public CoveredRecordStore(Cluster cluster, Collection collection, String keySpace, String kvScanQuery,
+                            int fieldCount, String fieldPrefix, Duration ttl, DurabilityLevel durability,
+                            Duration warmupTimeout) {
     this.cluster = cluster;
     this.keySpace = keySpace;
+    this.warmupTimeout = warmupTimeout;
     this.kvStore = new JsonRecordStore(cluster, collection, kvScanQuery, ttl, durability);
     this.allFields = new ArrayList<>(fieldCount);
     for (int i = 0; i < fieldCount; i++) {
@@ -81,6 +90,15 @@ public class CoveredRecordStore implements RecordStore {
   @Override
   public void disconnect() {
     kvStore.disconnect();
+  }
+
+  /**
+   * Waits for the covering index to catch up with the load phase and prepares the all-fields
+   * scan statement. Projected variants (readallfields=false) are still prepared on first use.
+   */
+  @Override
+  public void warmup() {
+    ScanWarmup.catchUpAndPrepare(cluster, allFieldsQuery, warmupTimeout);
   }
 
   @Override
