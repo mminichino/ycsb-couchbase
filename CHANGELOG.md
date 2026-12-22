@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.0.6]
+
+### Changed
+
+- Updated `ycsb-core` to 0.18.9. The launcher accepts `-m` / `--min` to run workloads A-D only.
+
+
 ## [2.0.5]
 
 ### Added
