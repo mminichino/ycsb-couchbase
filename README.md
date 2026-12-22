@@ -1,5 +1,5 @@
-# Couchbase YCSB 3.0.5
-This pacakge is a YCSB implementation to test against a Couchbase cluster. It uses YCSB core 0.18.0 and the Couchbase Java SDK v3.5.
+# Couchbase YCSB 3.0.6
+This pacakge is a YCSB implementation to test against a Couchbase cluster. It uses YCSB core 0.18.9 and the Couchbase Java SDK v3.5.
 
 ## Requirements
 - Java 17 or higher
@@ -15,7 +15,7 @@ for public cloud based DBaaS deployments.
 ### 2. Set up YCSB
 Download the distribution to begin testing.
 ```
-curl -OLs https://github.com/mminichino/ycsb-couchbase/releases/download/v3.0.5/ycsb-couchbase-3.0.5.zip
+curl -OLs https://github.com/mminichino/ycsb-couchbase/releases/download/v3.0.6/ycsb-couchbase-3.0.6.zip
 ```
 ```
 unzip ycsb-couchbase.zip
